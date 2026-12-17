@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OTF Block Runner</title>
+
+  <!-- iOS Standalone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OTF Runner" />
+  <meta name="theme-color" content="#0B0D10" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0B0D10',
+            card: '#14181F',
+            cardHover: '#1B212B',
+            surface: '#1F2631',
+            borderDark: '#262F3D',
+            offwhite: '#F5F7FA',
+            mutedText: '#94A3B8',
+            tangerine: '#FF6B2B',
+            tangerineDim: '#CC4E18',
+            teal: '#2DD4BF',
+            amberGlow: '#FBBF24'
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'SF Pro Display', 'Segoe UI', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inline Dynamic Manifest for iPhone Home Screen -->
+  <script>
+    (function () {
+      const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%230B0D10'/><rect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%23FF6B2B' stroke-width='20'/><circle cx='256' cy='256' r='138' fill='none' stroke='%231F2631' stroke-width='32'/><path d='M256 118 A138 138 0 1 1 136 325' fill='none' stroke='%23FF6B2B' stroke-width='32' stroke-linecap='round'/><polygon points='236,196 312,256 236,316' fill='%23F5F7FA'/></svg>`;
+      const manifest = {
+        name: 'OTF Block Runner',
+        short_name: 'OTF Runner',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0B0D10',
+        theme_color: '#0B0D10',
+        icons: [
+          {
+            src: `data:image/svg+xml;utf8,${iconSvg}`,
+            sizes: '512x512',
+            type: 'image/svg+xml'
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0B0D10;
+      --bg-card: #14181F;
+      --accent-tangerine: #FF6B2B;
+      --accent-teal: #2DD4BF;
+      --accent-amber: #FBBF24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0B0D10;
+      color: #F5F7FA;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 78px);
+      min-height: 100vh;
+    }
+
+    /* Hide scrollbar cleanly while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #14181F;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2C3647;
+      border-radius: 999px;
+    }
+
+    /* Tabular numbers for crisp non-jittering clocks */
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* SVG Exercise Demo Animations */
+    @keyframes runStride {
+      0%, 100% { transform: rotate(-28deg); }
+      50% { transform: rotate(28deg); }
+    }
+    @keyframes runStrideOpp {
+      0%, 100% { transform: rotate(28deg); }
+      50% { transform: rotate(-28deg); }
+    }
+    @keyframes bodyBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes rowSlide {
+      0%, 100% { transform: translateX(0px); }
+      45% { transform: translateX(22px); }
+      75% { transform: translateX(20px); }
+    }
+    @keyframes rowLean {
+      0%, 100% { transform: rotate(18deg); }
+      45% { transform: rotate(-16deg); }
+      75% { transform: rotate(-14deg); }
+    }
+    @keyframes lungeDrop {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(14px); }
+    }
+    @keyframes squatKnee {
+      0%, 100% { transform: translateY(0px); }
+      45% { transform: translateY(16px); }
+      80% { transform: translateY(-6px); }
+    }
+    @keyframes pressUp {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-18px); }
+    }
+    @keyframes legExtend {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-34deg); }
+    }
+    @keyframes plankPush {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(11px); }
+    }
+    @keyframes hingeTip {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(42deg); }
+    }
+    @keyframes swingArc {
+      0%, 100% { transform: rotate(-24deg); }
+      50% { transform: rotate(46deg); }
+    }
+    @keyframes rowPull {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+    }
+    @keyframes snatchDrive {
+      0%, 100% { transform: translateY(14px); }
+      50% { transform: translateY(-20px); }
+    }
+    @keyframes pulseGlowAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); }
+    }
+    @keyframes pulseGlowTangerine {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 43, 0.3); }
+      50% { box-shadow: 0 0 0 10px rgba(255, 107, 43, 0); }
+    }
+
+    .anim-run-leg-a { transform-origin: 100px 66px; animation: runStride 0.65s infinite ease-in-out; }
+    .anim-run-leg-b { transform-origin: 100px 66px; animation: runStrideOpp 0.65s infinite ease-in-out; }
+    .anim-walk-leg-a { transform-origin: 100px 66px; animation: runStride 1.15s infinite ease-in-out; }
+    .anim-walk-leg-b { transform-origin: 100px 66px; animation: runStrideOpp 1.15s infinite ease-in-out; }
+    .anim-bob { animation: bodyBob 0.325s infinite ease-in-out; }
+    .anim-bob-slow { animation: bodyBob 0.575s infinite ease-in-out; }
+    .anim-row-slide { animation: rowSlide 1.6s infinite ease-in-out; }
+    .anim-row-lean { transform-origin: 92px 76px; animation: rowLean 1.6s infinite ease-in-out; }
+    .anim-lunge { animation: lungeDrop 1.8s infinite ease-in-out; }
+    .anim-squat-knee { animation: squatKnee 1.9s infinite ease-in-out; }
+    .anim-press { animation: pressUp 1.6s infinite ease-in-out; }
+    .anim-leg-ext { transform-origin: 98px 80px; animation: legExtend 1.6s infinite ease-in-out; }
+    .anim-plank-push { animation: plankPush 1.5s infinite ease-in-out; }
+    .anim-hinge { transform-origin: 96px 68px; animation: hingeTip 1.9s infinite ease-in-out; }
+    .anim-swing { transform-origin: 96px 52px; animation: swingArc 1.3s infinite ease-in-out; }
+    .anim-row-pull { animation: rowPull 1.5s infinite ease-in-out; }
+    .anim-snatch { animation: snatchDrive 1.6s infinite ease-in-out; }
+
+    .ring-transition {
+      transition: stroke-dashoffset 0.12s linear, stroke 0.25s ease;
+    }
+
+    .phase-pulse-amber {
+      animation: pulseGlowAmber 1.8s infinite;
+    }
+    .phase-pulse-tangerine {
+      animation: pulseGlowTangerine 2.2s infinite;
+    }
+
+    /* Toggle switch styling */
+    .toggle-checkbox:checked {
+      background-color: #FF6B2B;
+    }
+    .toggle-checkbox:checked::after {
+      transform: translateX(18px);
+    }
+    .toggle-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 40px;
+      height: 22px;
+      background-color: #262F3D;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-checkbox::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background-color: #F5F7FA;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-tangerine selection:text-white">
+
+  <!-- Toast Banner -->
+  <div id="toast-root" class="fixed top-3 left-4 right-4 z-[60] pointer-events-none flex flex-col items-center gap-2" style="padding-top: env(safe-area-inset-top);"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-xl border-b border-borderDark/80">
+    <div class="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-tangerine to-tangerineDim flex items-center justify-center shadow-lg shadow-tangerine/20 shrink-0">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-[15px] font-extrabold tracking-tight text-offwhite leading-none truncate">OTF Block Runner</h1>
+          <p id="header-subtitle" class="text-[11px] text-mutedText mt-0.5 truncate">2G Intel • Offline iPhone Coach</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-header-run" onclick="quickStartFromHeader()" class="text-[11px] font-bold bg-tangerine hover:bg-orange-500 text-white px-3 py-1.5 rounded-full shadow shadow-tangerine/25 transition active:scale-95">
+          Start Run
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 pt-3.5 pb-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: TEMPLATE & SETTINGS                                          -->
+    <!-- =================================================================== -->
+    <section id="tab-template" class="space-y-4">
+
+      <!-- Template Input Card -->
+      <div class="bg-card border border-borderDark rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-tangerine"></span>
+            <h2 class="text-sm font-bold text-offwhite">Workout Template</h2>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px]">
+            <button type="button" onclick="restoreDefaultTemplate()" class="text-tangerine font-semibold hover:underline">Reset Example</button>
+            <button type="button" onclick="clearTemplate()" class="text-mutedText hover:text-offwhite">Clear</button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-mutedText leading-relaxed">
+          Paste any Orangetheory template below. Tread, Row, and Floor blocks are preserved faithfully with nested rep counts, L/R markers, and benchmark distance prompts.
+        </p>
+
+        <textarea
+          id="template-textarea"
+          rows="12"
+          spellcheck="false"
+          class="w-full bg-obsidian border border-borderDark rounded-xl p-3 text-[11.5px] font-mono text-offwhite leading-relaxed focus:outline-none focus:border-tangerine transition resize-y"
+          placeholder="Paste OTF 2G/3G workout intel here..."
+        ></textarea>
+
+        <button
+          type="button"
+          onclick="parseAndLoadWorkout(true)"
+          class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-tangerine to-[#FF8A4C] text-white font-extrabold text-sm tracking-tight shadow-lg shadow-tangerine/25 flex items-center justify-center gap-2 transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          Parse &amp; Load Workout
+        </button>
+
+        <div id="parse-summary-banner" class="hidden rounded-xl bg-obsidian border border-borderDark px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="parse-summary-title" class="text-xs font-bold text-offwhite truncate">Loaded 0 steps</p>
+            <p id="parse-summary-meta" class="text-[11px] text-mutedText truncate">00:00 raw workout</p>
+          </div>
+          <button type="button" onclick="switchTab('plan')" class="shrink-0 text-[11px] font-bold text-teal hover:underline">
+            View Plan →
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview & Audio Settings Card -->
+      <div class="bg-card border border-borderDark rounded-2xl p-4 shadow-xl space-y-4">
+        <div class="flex items-center gap-2 border-b border-borderDark pb-2.5">
+          <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
+          <h2 class="text-sm font-bold text-offwhite">Preview &amp; Audio Settings</h2>
+        </div>
+
+        <!-- 10-Second Visual Preview -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-offwhite">10-Second Visual Preview</p>
+              <p class="text-[11px] text-mutedText">Shows demo snippet before workout timer starts</p>
+            </div>
+            <input type="checkbox" id="setting-preview-enabled" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+          </div>
+
+          <div id="preview-scope-wrapper" class="grid grid-cols-2 gap-2">
+            <button type="button" data-scope="every-active" onclick="setPreviewScope('every-active')" class="preview-scope-btn py-2 px-2.5 rounded-xl border text-[11px] font-bold transition active:scale-95 text-center">
+              Before Every Active Exercise
+            </button>
+            <button type="button" data-scope="new-block" onclick="setPreviewScope('new-block')" class="preview-scope-btn py-2 px-2.5 rounded-xl border text-[11px] font-bold transition active:scale-95 text-center">
+              Before New Block Only
+            </button>
+          </div>
+        </div>
+
+        <!-- Audio Cues Toggles -->
+        <div class="pt-3 border-t border-borderDark space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-mutedText">Audio Cues</p>
+          <div class="grid grid-cols-1 gap-2.5">
+            <label class="flex items-center justify-between gap-2 text-xs text-offwhite cursor-pointer">
+              <span>Start Cue (announces move &amp; target)</span>
+              <input type="checkbox" id="setting-cue-start" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-xs text-offwhite cursor-pointer">
+              <span>Halfway Cue (intervals &ge; 20s)</span>
+              <input type="checkbox" id="setting-cue-halfway" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-xs text-offwhite cursor-pointer">
+              <span>10-Second Warning (intervals &ge; 30s)</span>
+              <input type="checkbox" id="setting-cue-10s" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-xs text-offwhite cursor-pointer">
+              <span>3-2-1 Countdown Pips</span>
+              <input type="checkbox" id="setting-cue-321" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-xs text-offwhite cursor-pointer">
+              <span>End / Transition Cue</span>
+              <input type="checkbox" id="setting-cue-end" class="toggle-checkbox" onchange="updateSettingsFromUI()" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Background Music Audio Mode -->
+        <div class="pt-3 border-t border-borderDark space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-mutedText">Background Music Mode</p>
+            <span class="text-[10px] font-mono text-teal" id="audiosession-support-badge">audioSession</span>
+          </div>
+
+          <div class="space-y-2">
+            <button type="button" data-music-mode="duck" onclick="setMusicMode('duck')" class="music-mode-btn w-full p-2.5 rounded-xl border text-left transition active:scale-[0.99]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-offwhite">Duck Music (Lower Volume)</span>
+                <span class="mode-dot w-2 h-2 rounded-full"></span>
+              </div>
+              <p class="text-[10.5px] text-mutedText mt-0.5">Uses <code>transient</code> while cue plays, then reverts to <code>ambient</code></p>
+            </button>
+
+            <button type="button" data-music-mode="pause" onclick="setMusicMode('pause')" class="music-mode-btn w-full p-2.5 rounded-xl border text-left transition active:scale-[0.99]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-offwhite">Pause Music for Cues</span>
+                <span class="mode-dot w-2 h-2 rounded-full"></span>
+              </div>
+              <p class="text-[10.5px] text-mutedText mt-0.5">Uses <code>transient-solo</code> to pause music cleanly, then resumes</p>
+            </button>
+
+            <button type="button" data-music-mode="mix" onclick="setMusicMode('mix')" class="music-mode-btn w-full p-2.5 rounded-xl border text-left transition active:scale-[0.99]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-offwhite">Mix Over Music</span>
+                <span class="mode-dot w-2 h-2 rounded-full"></span>
+              </div>
+              <p class="text-[10.5px] text-mutedText mt-0.5">Keeps <code>ambient</code> so cues play directly over background music</p>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="testAudioCueAndDucking()"
+            class="w-full py-2.5 px-3 rounded-xl bg-surface hover:bg-[#283140] border border-borderDark text-xs font-bold text-offwhite flex items-center justify-center gap-2 transition active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4 text-tangerine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            Test Audio Cue &amp; Ducking
+          </button>
+
+          <p class="text-[10.5px] text-mutedText/85 leading-snug bg-obsidian/70 border border-borderDark/70 rounded-xl p-2.5">
+            Note: iOS Safari&apos;s <span class="font-mono text-offwhite/80">navigator.audioSession</span> ducking and pause/resume behavior varies across iOS versions and third-party music apps (e.g., Apple Music, Spotify, YouTube Music). Test once with your music playing before starting.
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PLAN / TIMELINE                                              -->
+    <!-- =================================================================== -->
+    <section id="tab-plan" class="hidden space-y-3.5">
+
+      <!-- Total Time Summary Card -->
+      <div class="bg-card border border-borderDark rounded-2xl p-4 shadow-xl">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-offwhite">Workout Plan</h2>
+            <p id="plan-subtitle" class="text-[11px] text-mutedText mt-0.5">Sequential block runner timeline</p>
+          </div>
+          <button type="button" onclick="jumpToStep(0, true)" class="text-[11px] font-bold bg-tangerine text-white px-3 py-1.5 rounded-full shadow shadow-tangerine/25 transition active:scale-95">
+            Run All →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-obsidian border border-borderDark rounded-xl p-2.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-mutedText">Raw Workout</p>
+            <p id="plan-stat-raw" class="font-mono tnum text-base font-extrabold text-offwhite mt-0.5">00:00</p>
+          </div>
+          <div class="bg-obsidian border border-borderDark rounded-xl p-2.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-amberGlow">10s Previews</p>
+            <p id="plan-stat-preview" class="font-mono tnum text-base font-extrabold text-amberGlow mt-0.5">00:00</p>
+          </div>
+          <div class="bg-obsidian border border-borderDark rounded-xl p-2.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-tangerine">Total w/ Demo</p>
+            <p id="plan-stat-total" class="font-mono tnum text-base font-extrabold text-tangerine mt-0.5">00:00</p>
+          </div>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between text-[10.5px] text-mutedText px-1">
+          <span id="plan-stat-active-rec">Active: 00:00 • Recovery/Trans: 00:00</span>
+          <span class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-teal"></span>Clip</span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amberGlow"></span>SVG</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Saved Benchmark Distances Strip (if any) -->
+      <div id="plan-benchmark-strip" class="hidden bg-card border border-borderDark rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-tangerine font-bold">Targets:</span>
+          <span id="plan-benchmark-tread" class="text-mutedText">Tread 1: —</span>
+        </div>
+        <span id="plan-benchmark-row" class="text-mutedText">Row 1: —</span>
+      </div>
+
+      <!-- Step Cards Container -->
+      <div id="plan-steps-container" class="space-y-2.5"></div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: VISUAL CLIPS LIBRARY                                         -->
+    <!-- =================================================================== -->
+    <section id="tab-clips" class="hidden space-y-3.5">
+
+      <!-- Library Header & Storage Summary -->
+      <div class="bg-card border border-borderDark rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-offwhite">Visual Clips Library</h2>
+            <p class="text-[11px] text-mutedText mt-0.5">
+              Attach local clips from iPhone Photos/Files (offline IndexedDB). Every clip plays muted &amp; inline so your music never stops.
+            </p>
+          </div>
+          <span id="clips-storage-badge" class="shrink-0 text-[10px] font-mono font-bold bg-surface border border-borderDark text-teal px-2.5 py-1 rounded-full">
+            0 clips
+          </span>
+        </div>
+
+        <!-- Add Custom Exercise Form -->
+        <div class="flex gap-2">
+          <input
+            id="custom-clip-name-input"
+            type="text"
+            placeholder="Add custom exercise name..."
+            class="flex-1 bg-obsidian border border-borderDark rounded-xl px-3 py-2 text-xs text-offwhite focus:outline-none focus:border-tangerine"
+          />
+          <button
+            type="button"
+            onclick="addCustomExerciseToLibrary()"
+            class="bg-surface hover:bg-[#283140] border border-borderDark text-offwhite text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95"
+          >
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <!-- Clips Cards Container -->
+      <div id="clips-list-container" class="space-y-3"></div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: RUN / WORKOUT PLAYER                                         -->
+    <!-- =================================================================== -->
+    <section id="tab-run" class="hidden space-y-3">
+
+      <!-- Overall Workout Progress Bar -->
+      <div class="bg-card border border-borderDark rounded-2xl px-3.5 py-2.5 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="run-step-counter" class="font-mono font-bold text-offwhite bg-surface border border-borderDark px-2 py-0.5 rounded-md">1 / 1</span>
+            <span id="run-block-label" class="font-semibold text-mutedText truncate">Tread Block 1</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="run-remaining-total" class="font-mono tnum text-mutedText">Left: --:--</span>
+            <span id="run-wakelock-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-obsidian border border-borderDark text-mutedText">Awake</span>
+          </div>
+        </div>
+        <div class="w-full h-1.5 bg-obsidian rounded-full overflow-hidden">
+          <div id="run-overall-progress" class="h-full bg-tangerine transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Active Run Surface (Hidden on Workout Complete) -->
+      <div id="run-active-stage" class="space-y-3">
+
+        <!-- Phase Banner -->
+        <div id="run-phase-banner" class="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border bg-tangerine/15 border-tangerine/50 text-tangerine transition-colors">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="run-phase-dot" class="w-2.5 h-2.5 rounded-full bg-tangerine shrink-0"></span>
+            <span id="run-phase-text" class="text-xs font-extrabold uppercase tracking-wider truncate">ACTIVE INTERVAL</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-skip-preview" type="button" onclick="skipPreviewNow()" class="hidden text-[11px] font-extrabold bg-amberGlow text-obsidian px-2.5 py-1 rounded-full shadow transition active:scale-95">
+              Skip Demo → Start Now
+            </button>
+            <button id="btn-toggle-visual" type="button" onclick="toggleRunVisualVisibility()" class="text-[10.5px] font-bold bg-obsidian/70 border border-white/15 text-offwhite px-2.5 py-1 rounded-full transition active:scale-95">
+              Hide Visual
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Demo / Video Container -->
+        <div id="run-visual-card" class="relative bg-card border border-borderDark rounded-2xl overflow-hidden shadow-2xl">
+          <div id="run-visual-stage" class="w-full aspect-[16/10] bg-[#0F131A] flex items-center justify-center relative">
+            <!-- User uploaded clip (ALWAYS muted, defaultMuted, playsInline, loop, disableRemotePlayback) -->
+            <video
+              id="run-video-el"
+              class="hidden w-full h-full object-cover"
+              muted
+              defaultMuted
+              playsinline
+              webkit-playsinline
+              loop
+              disableRemotePlayback
+              autoplay
+            ></video>
+            <!-- Built-in animated SVG fallback -->
+            <div id="run-svg-el" class="w-full h-full flex items-center justify-center"></div>
+          </div>
+
+          <!-- Form Cue Footer Bar -->
+          <div class="bg-obsidian/90 border-t border-borderDark px-3.5 py-2 flex items-center justify-between gap-2">
+            <p id="run-form-cue-text" class="text-[11px] font-bold uppercase tracking-wider text-offwhite/90 truncate">
+              PW 10%+ OR RUN
+            </p>
+            <span id="run-visual-source-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface text-amberGlow border border-borderDark shrink-0">
+              SVG Demo
+            </span>
+          </div>
+        </div>
+
+        <!-- Exercise Title, Badges & Circular Timer Ring -->
+        <div id="run-clock-card" class="bg-card border border-borderDark rounded-2xl p-4 shadow-xl text-center space-y-3">
+          <!-- Title & Contextual Notes -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-center gap-1.5 flex-wrap">
+              <span id="run-category-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-tangerine text-white">TREAD</span>
+              <span id="run-side-badge" class="hidden text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-surface border border-borderDark text-amberGlow">L</span>
+              <span id="run-target-badge" class="hidden text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal/20 border border-teal/50 text-teal">Target: —</span>
+            </div>
+            <h2 id="run-exercise-title" class="text-lg font-extrabold text-offwhite leading-snug tracking-tight px-1">
+              Tread for distance
+            </h2>
+            <p id="run-notes-text" class="text-[11.5px] text-mutedText leading-relaxed px-1"></p>
+          </div>
+
+          <!-- Circular SVG Countdown Ring + Huge Tabular Timer -->
+          <div class="relative w-48 h-48 mx-auto flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#1F2631" stroke-width="10" />
+              <circle
+                id="run-progress-ring"
+                class="ring-transition"
+                cx="100"
+                cy="100"
+                r="88"
+                fill="none"
+                stroke="#FF6B2B"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="552.92"
+                stroke-dashoffset="0"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="run-timer-label" class="text-[10px] font-extrabold uppercase tracking-widest text-mutedText mb-0.5">Remaining</span>
+              <span id="run-timer-digits" class="font-mono tnum text-5xl font-black text-offwhite tracking-tight leading-none">06:00</span>
+              <span id="run-up-next-mini" class="text-[10px] text-mutedText mt-2 max-w-[130px] truncate">Next: Transition</span>
+            </div>
+          </div>
+
+          <!-- Quick Benchmark Distance Logger (Shown on Distance Blocks & Following Transitions) -->
+          <div id="run-distance-logger" class="hidden bg-obsidian border border-teal/40 rounded-xl p-3 text-left space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="run-distance-label" for="run-distance-input" class="text-xs font-bold text-teal">
+                Save Tread 1 Distance
+              </label>
+              <span class="text-[10px] text-mutedText">Used as target for Block 2</span>
+            </div>
+            <div class="flex gap-2">
+              <input
+                id="run-distance-input"
+                type="text"
+                inputmode="decimal"
+                placeholder="e.g. 0.65 mi / 1.05 km / 750 m"
+                class="flex-1 bg-card border border-borderDark rounded-lg px-3 py-2 text-xs text-offwhite focus:outline-none focus:border-teal"
+              />
+              <button
+                type="button"
+                onclick="saveCurrentBenchmarkDistance()"
+                class="bg-teal text-obsidian font-extrabold text-xs px-3.5 py-2 rounded-lg transition active:scale-95"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+
+          <!-- AMRAP Floor Block Drawer (Tappable Move Chips + 10s Demo Option) -->
+          <div id="run-amrap-drawer" class="hidden text-left border-t border-borderDark pt-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-tangerine">
+                Floor Circuit Moves (Tap to View)
+              </span>
+              <button
+                type="button"
+                onclick="triggerMidBlockDemoPause()"
+                class="text-[10px] font-bold bg-amberGlow/15 border border-amberGlow/50 text-amberGlow px-2.5 py-1 rounded-full transition active:scale-95"
+              >
+                10s Demo (Pause Clock)
+              </button>
+            </div>
+            <div id="run-amrap-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Primary Transport Controls -->
+          <div class="pt-1 space-y-2.5">
+            <div class="grid grid-cols-5 gap-2">
+              <button type="button" onclick="prevStep()" title="Previous Step" class="py-3 rounded-xl bg-surface hover:bg-[#283140] border border-borderDark text-offwhite flex items-center justify-center transition active:scale-95">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                  <line x1="5" y1="19" x2="5" y2="5"></line>
+                </svg>
+              </button>
+
+              <button
+                id="btn-play-pause"
+                type="button"
+                onclick="togglePlayPause()"
+                class="col-span-3 py-3 rounded-xl bg-tangerine hover:bg-orange-500 text-white font-extrabold text-sm tracking-wide shadow-lg shadow-tangerine/25 flex items-center justify-center gap-2 transition active:scale-95"
+              >
+                <svg id="icon-run-play" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <svg id="icon-run-pause" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                  <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                </svg>
+                <span id="label-run-play-pause">START WORKOUT</span>
+              </button>
+
+              <button type="button" onclick="nextStep()" title="Next Step" class="py-3 rounded-xl bg-surface hover:bg-[#283140] border border-borderDark text-offwhite flex items-center justify-center transition active:scale-95">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                  <line x1="19" y1="5" x2="19" y2="19"></line>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Secondary Controls Row -->
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="adjustCurrentTime(-10)" class="py-2 rounded-xl bg-obsidian hover:bg-surface border border-borderDark text-xs font-mono font-bold text-offwhite transition active:scale-95">
+                -10s
+              </button>
+              <button type="button" onclick="adjustCurrentTime(10)" class="py-2 rounded-xl bg-obsidian hover:bg-surface border border-borderDark text-xs font-mono font-bold text-offwhite transition active:scale-95">
+                +10s
+              </button>
+              <button type="button" onclick="restartCurrentStep()" class="py-2 rounded-xl bg-obsidian hover:bg-surface border border-borderDark text-xs font-bold text-offwhite flex items-center justify-center gap-1 transition active:scale-95">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                Restart
+              </button>
+              <button id="btn-mute-audio" type="button" onclick="toggleMute()" class="py-2 rounded-xl bg-obsidian hover:bg-surface border border-borderDark text-xs font-bold text-teal flex items-center justify-center gap-1 transition active:scale-95">
+                <svg id="icon-sound-on" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <span id="label-mute">Audio</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workout Complete Summary Screen -->
+      <div id="run-complete-stage" class="hidden bg-card border border-teal/50 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-teal/15 border border-teal/50 flex items-center justify-center text-teal">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-xl font-extrabold text-offwhite">Workout Complete!</h2>
+          <p id="complete-total-time" class="text-xs text-mutedText mt-1">Total time completed: 00:00</p>
+        </div>
+        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 text-left space-y-2 text-xs">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-mutedText">Benchmark Distances Logged</p>
+          <div class="flex justify-between">
+            <span class="text-offwhite font-semibold">Tread Block 1:</span>
+            <span id="complete-tread-1" class="font-mono text-tangerine">Not logged</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-offwhite font-semibold">Tread Block 2:</span>
+            <span id="complete-tread-2" class="font-mono text-teal">Not logged</span>
+          </div>
+          <div class="border-t border-borderDark my-1.5"></div>
+          <div class="flex justify-between">
+            <span class="text-offwhite font-semibold">Row Block 1:</span>
+            <span id="complete-row-1" class="font-mono text-tangerine">Not logged</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-offwhite font-semibold">Row Block 2:</span>
+            <span id="complete-row-2" class="font-mono text-teal">Not logged</span>
+          </div>
+        </div>
+        <button type="button" onclick="restartFullWorkout()" class="w-full py-3.5 rounded-xl bg-tangerine text-white font-extrabold text-sm shadow-lg shadow-tangerine/25 transition active:scale-95">
+          Run Workout Again
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Bottom 4-Tab Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-xl border-t border-borderDark" style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button type="button" id="nav-template" onclick="switchTab('template')" class="nav-tab flex flex-col items-center justify-center gap-1 text-tangerine transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span class="text-[10.5px] font-bold">Template</span>
+      </button>
+
+      <button type="button" id="nav-plan" onclick="switchTab('plan')" class="nav-tab flex flex-col items-center justify-center gap-1 text-mutedText transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span class="text-[10.5px] font-bold">Plan</span>
+      </button>
+
+      <button type="button" id="nav-clips" onclick="switchTab('clips')" class="nav-tab flex flex-col items-center justify-center gap-1 text-mutedText transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        <span class="text-[10.5px] font-bold">Clips</span>
+      </button>
+
+      <button type="button" id="nav-run" onclick="switchTab('run')" class="nav-tab flex flex-col items-center justify-center gap-1 text-mutedText transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="10 8 16 12 10 16 10 8"></polygon>
+        </svg>
+        <span class="text-[10.5px] font-bold">Run</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // -----------------------------------------------------------------------
+    // 1. DEFAULT ORANGETHEORY 2G INTEL TEMPLATE
+    // -----------------------------------------------------------------------
+    const DEFAULT_TEMPLATE = `2G intel
+Endurance and power run / row today with stable and and powerful sets on the floor.
+Tread Block 1 - 6 minutes
+- 6 min tread for distance, check & remember distance
+1 min to transition to the rower
+Row Block 1 - 3 minutes
+- 3 min row for distance, check & remember distance
+90 sec to transition to the treadmill, get to base when ready
+Tread Block 2 - 7 minutes
+- Goal: Match or beat your distance from tread block 1
+- Clear screen
+- 1 min AO (PW @ 10%+)
+- 30 sec WR
+- 1 min AO (PW @ 10%+)
+- 30 sec WR
+- 1 min AO (PW @ 10%+)
+- 30 sec WR
+- 1 min AO (PW @ 10%+)
+- 30 sec WR
+- 1 min AO (PW @ 10%+)
+- Check distance
+1 min to transition to the rower
+Row Block 1 - 3.5 minutes
+- Goal: Match or beat your distance from row block 1
+- Clear monitor
+- 30 sec AO Row
+- 30 sec recovery
+- 30 sec AO Row
+- 30 sec recovery
+- 30 sec AO Row
+- 30 sec recovery
+- 30 sec AO Row
+- Check distance
+90 sec to transition to the floor
+Floor Block 1 - 10 minutes
+- Back-to-back unilateral strong and powerful:
+  - 4 x single arm step down reverse lunge (L)
+  - 4 x goblet step down squat to knee raise (L)
+  - 4 x single arm step down reverse lunge (R)
+  - 4 x goblet step down squat to knee raise (R), rest
+- Back-to-back strong and powerful:
+  - 8 each x single arm chest press with leg extension
+  - 8 x high plank jack to decline push-up, rest
+- Repeat until time is called
+90 sec recovery
+Floor Block 2 - 7 minutes
+- Back-to-back unilateral strong and powerful:
+  - 8 x single arm single leg deadlift (L)
+  - 8 x single arm hip hinge swing (L)
+  - 8 x single arm single leg deadlift (R)
+  - 8 x single arm hip hinge swing (R), rest
+- 8 x high plank single arm low row
+- Repeat until time is called
+1 min recovery
+Floor Block 3 - 3.5 minutes
+- 30 sec of single arm snatch to overhead reverse lunge (L)
+- 30 sec recovery
+- 30 sec of single arm snatch to overhead reverse lunge (R)
+- 30 sec recovery
+- 30 sec of single arm snatch to overhead reverse lunge (L)
+- 30 sec recovery
+- 30 sec of single arm snatch to overhead reverse lunge (R)`;
+
+    // -----------------------------------------------------------------------
+    // 2. STATE & PERSISTENCE (localStorage + IndexedDB)
+    // -----------------------------------------------------------------------
+    const LS_KEYS = {
+      settings: 'otf_br_settings_v1',
+      template: 'otf_br_template_v1',
+      benchmarks: 'otf_br_benchmarks_v1',
+      customExercises: 'otf_br_custom_exercises_v1'
+    };
+
+    const defaultSettings = {
+      previewEnabled: true,
+      previewScope: 'every-active', // 'every-active' | 'new-block'
+      cueStart: true,
+      cueHalfway: true,
+      cue10s: true,
+      cue321: true,
+      cueEnd: true,
+      musicMode: 'duck', // 'duck' | 'pause' | 'mix'
+      muted: false
+    };
+
+    let settings = loadJSON(LS_KEYS.settings, defaultSettings);
+    settings = { ...defaultSettings, ...settings };
+
+    let benchmarks = loadJSON(LS_KEYS.benchmarks, {
+      tread1: '',
+      tread2: '',
+      row1: '',
+      row2: ''
+    });
+
+    let customExercises = loadJSON(LS_KEYS.customExercises, []);
+    let workoutSteps = [];
+    let workoutOverviewText = '';
+
+    // Runner State
+    let currentStepIndex = 0;
+    let currentPhase = 'preview'; // 'preview' | 'active' | 'mid-demo' | 'complete'
+    let phaseDurationMs = 10000;
+    let phaseRemainingMs = 10000;
+    let isRunning = false;
+    let lastTickPerf = 0;
+    let rafId = null;
+    let lastDisplayedSecond = -1;
+    let halfwayFired = false;
+    let warn10sFired = false;
+    let lastPipSecond = -1;
+    let showRunVisual = true;
+    let activeAmrapMoveIdx = 0;
+    let midDemoReturnRemainingMs = 0;
+    let wakeLockSentinel = null;
+
+    // IndexedDB Video Clips
+    const DB_NAME = 'OTFBlockRunnerClipsDB';
+    const DB_STORE = 'clips';
+    let idb = null;
+    let clipsMap = new Map(); // normalizedKey -> { key, label, blob, url, fileName, sizeBytes }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        console.warn('localStorage save warning:', e);
+      }
+    }
+
+    function normalizeKey(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/^\d+\s*(?:each\s*)?x\s*/i, '')
+        .replace(/\(l\)|\(r\)/gi, '')
+        .replace(/,\s*rest/gi, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function openClipsDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          idb = e.target.result;
+          resolve(idb);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadAllClipsFromDB() {
+      if (!idb) await openClipsDB();
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).getAll();
+        req.onsuccess = () => {
+          clipsMap.forEach((entry) => {
+            if (entry.url) URL.revokeObjectURL(entry.url);
+          });
+          clipsMap.clear();
+          (req.result || []).forEach((rec) => {
+            clipsMap.set(rec.key, {
+              ...rec,
+              url: URL.createObjectURL(rec.blob)
+            });
+          });
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putClipInDB(key, label, file) {
+      if (!idb) await openClipsDB();
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(DB_STORE, 'readwrite');
+        const rec = {
+          key,
+          label,
+          blob: file,
+          fileName: file.name || 'clip.mp4',
+          sizeBytes: file.size || 0,
+          updatedAt: Date.now()
+        };
+        const req = tx.objectStore(DB_STORE).put(rec);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteClipFromDB(key) {
+      if (!idb) await openClipsDB();
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(DB_STORE, 'readwrite');
+        const req = tx.objectStore(DB_STORE).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function findClipForExercise(name) {
+      const k = normalizeKey(name);
+      if (clipsMap.has(k)) return clipsMap.get(k);
+      for (const [ck, entry] of clipsMap.entries()) {
+        if (ck && (k.includes(ck) || ck.includes(k))) return entry;
+      }
+      return null;
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. BUILT-IN ANIMATED SVG EXERCISE VISUALS
+    // -----------------------------------------------------------------------
+    function getVisualSpec(exerciseName, category) {
+      const lower = (exerciseName || '').toLowerCase();
+      let side = '';
+      if (/\(l\)|left/i.test(exerciseName)) side = 'L';
+      if (/\(r\)|right/i.test(exerciseName)) side = 'R';
+
+      if (lower.includes('walking recovery') || /\bwr\b/.test(lower)) {
+        return { type: 'walk', cue: 'EASY WALK • RECOVER BREATH • DROP HEART RATE', side };
+      }
+      if (category === 'TREAD' || lower.includes('tread') || /\bao\b/.test(lower) && !lower.includes('row')) {
+        return { type: 'tread', cue: lower.includes('pw') ? 'PW 10%+ OR RUN • TALL POSTURE' : 'DRIVE ARMS • STEADY CADENCE • STAY STRONG', side };
+      }
+      if (category === 'ROW' || lower.includes('row') && !lower.includes('plank')) {
+        return { type: 'row', cue: 'CATCH • DRIVE LEGS • CORE • RETURN', side };
+      }
+      if (lower.includes('snatch')) {
+        return { type: 'snatch', cue: 'HINGE • EXPLOSIVE PULL • LOCKOUT OVERHEAD', side };
+      }
+      if (lower.includes('step down reverse lunge') || lower.includes('reverse lunge')) {
+        return { type: 'lunge', cue: 'CONTROLLED STEP BACK • 90° KNEE • DRIVE UP', side };
+      }
+      if (lower.includes('goblet') || lower.includes('squat to knee raise')) {
+        return { type: 'squat-knee', cue: 'CHEST UP • SIT LOW • DRIVE KNEE HIGH', side };
+      }
+      if (lower.includes('chest press')) {
+        return { type: 'press', cue: 'BRACED CORE • PRESS HIGH • EXTEND LEG', side };
+      }
+      if (lower.includes('plank jack') || lower.includes('decline push')) {
+        return { type: 'plank-push', cue: 'TIGHT PLANK • JACK OUT • FULL PUSH-UP', side };
+      }
+      if (lower.includes('single leg deadlift') || lower.includes('deadlift')) {
+        return { type: 'deadlift', cue: 'FLAT BACK • HINGE HIPS • SQUEEZE GLUTES', side };
+      }
+      if (lower.includes('hip hinge swing') || lower.includes('swing')) {
+        return { type: 'swing', cue: 'SNAP HIPS • SOFT KNEES • FLOAT BELL', side };
+      }
+      if (lower.includes('low row') || lower.includes('plank single arm')) {
+        return { type: 'plank-row', cue: 'SQUARE HIPS • ELBOW TO RIB • CONTROL', side };
+      }
+      if (category === 'TRANSITION') {
+        return { type: 'transition', cue: 'TRANSITION SAFELY • LOG DISTANCE • HYDRATE', side: '' };
+      }
+      if (category === 'RECOVERY') {
+        return { type: 'recovery', cue: 'BREATHE DEEP • SHAKE OUT • RESET', side: '' };
+      }
+      return { type: 'tread', cue: 'CONTROLLED FORM • FULL EFFORT', side };
+    }
+
+    function renderAnimatedSVG(exerciseName, category) {
+      const spec = getVisualSpec(exerciseName, category);
+      const sideBadge = spec.side
+        ? `<g><rect x="162" y="10" width="28" height="22" rx="6" fill="#FF6B2B"/><text x="176" y="25" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="ui-monospace,monospace">${spec.side}</text></g>`
+        : '';
+
+      const bg = `<rect width="200" height="125" fill="#0F131A"/>
+        <line x1="16" y1="104" x2="184" y2="104" stroke="#262F3D" stroke-width="3" stroke-linecap="round"/>`;
+
+      let graphic = '';
+      switch (spec.type) {
+        case 'tread':
+          graphic = `
+            <rect x="46" y="96" width="108" height="8" rx="4" fill="#1F2631" stroke="#FF6B2B" stroke-width="1.5"/>
+            <line x1="146" y1="96" x2="132" y2="54" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+            <line x1="126" y1="54" x2="138" y2="54" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+            <g class="anim-bob">
+              <circle cx="100" cy="30" r="8" fill="#F5F7FA"/>
+              <line x1="100" y1="39" x2="100" y2="66" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <line class="anim-run-leg-a" x1="100" y1="66" x2="100" y2="92" stroke="#FF6B2B" stroke-width="5" stroke-linecap="round"/>
+              <line class="anim-run-leg-b" x1="100" y1="66" x2="100" y2="92" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>
+              <line class="anim-run-leg-b" x1="100" y1="45" x2="116" y2="58" stroke="#F5F7FA" stroke-width="3.5" stroke-linecap="round"/>
+            </g>`;
+          break;
+
+        case 'walk':
+          graphic = `
+            <rect x="46" y="96" width="108" height="8" rx="4" fill="#1F2631" stroke="#2DD4BF" stroke-width="1.5"/>
+            <g class="anim-bob-slow">
+              <circle cx="100" cy="32" r="8" fill="#F5F7FA"/>
+              <line x1="100" y1="41" x2="100" y2="67" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <line class="anim-walk-leg-a" x1="100" y1="67" x2="100" y2="92" stroke="#2DD4BF" stroke-width="5" stroke-linecap="round"/>
+              <line class="anim-walk-leg-b" x1="100" y1="67" x2="100" y2="92" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+            </g>`;
+          break;
+
+        case 'row':
+          graphic = `
+            <rect x="34" y="88" width="128" height="6" rx="3" fill="#1F2631" stroke="#2DD4BF" stroke-width="1.2"/>
+            <circle cx="48" cy="74" r="14" fill="none" stroke="#FF6B2B" stroke-width="3"/>
+            <line x1="60" y1="74" x2="106" y2="68" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 3"/>
+            <g class="anim-row-slide">
+              <rect x="82" y="81" width="18" height="6" rx="2" fill="#2DD4BF"/>
+              <g class="anim-row-lean">
+                <circle cx="92" cy="44" r="7.5" fill="#F5F7FA"/>
+                <line x1="92" y1="52" x2="92" y2="78" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+                <line x1="92" y1="56" x2="68" y2="68" stroke="#FF6B2B" stroke-width="3.5" stroke-linecap="round"/>
+              </g>
+            </g>`;
+          break;
+
+        case 'lunge':
+          graphic = `
+            <g class="anim-lunge">
+              <circle cx="100" cy="24" r="8" fill="#F5F7FA"/>
+              <line x1="100" y1="33" x2="100" y2="60" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <rect x="112" y="54" width="10" height="16" rx="3" fill="#FF6B2B"/>
+              <polyline points="100,60 80,76 80,98" fill="none" stroke="#2DD4BF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="100,60 120,76 116,96" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>`;
+          break;
+
+        case 'squat-knee':
+          graphic = `
+            <g class="anim-squat-knee">
+              <circle cx="100" cy="24" r="8" fill="#F5F7FA"/>
+              <line x1="100" y1="33" x2="100" y2="60" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <rect x="108" y="38" width="11" height="13" rx="3" fill="#FF6B2B"/>
+              <polyline points="100,60 84,78 84,100" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="100,60 118,68 112,92" fill="none" stroke="#2DD4BF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>`;
+          break;
+
+        case 'press':
+          graphic = `
+            <rect x="52" y="88" width="96" height="8" rx="4" fill="#1F2631" stroke="#262F3D"/>
+            <circle cx="64" cy="78" r="7.5" fill="#F5F7FA"/>
+            <line x1="72" y1="80" x2="112" y2="80" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+            <g class="anim-press">
+              <line x1="88" y1="78" x2="88" y2="48" stroke="#FF6B2B" stroke-width="4" stroke-linecap="round"/>
+              <rect x="81" y="42" width="14" height="8" rx="3" fill="#FF6B2B"/>
+            </g>
+            <line class="anim-leg-ext" x1="112" y1="80" x2="148" y2="80" stroke="#2DD4BF" stroke-width="4.5" stroke-linecap="round"/>`;
+          break;
+
+        case 'plank-push':
+          graphic = `
+            <rect x="134" y="84" width="26" height="20" rx="3" fill="#1F2631" stroke="#2DD4BF" stroke-width="1.5"/>
+            <g class="anim-plank-push">
+              <circle cx="64" cy="60" r="7.5" fill="#F5F7FA"/>
+              <line x1="70" y1="64" x2="138" y2="78" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <line x1="78" y1="66" x2="72" y2="98" stroke="#FF6B2B" stroke-width="4" stroke-linecap="round"/>
+            </g>`;
+          break;
+
+        case 'deadlift':
+          graphic = `
+            <line x1="96" y1="68" x2="96" y2="100" stroke="#2DD4BF" stroke-width="5" stroke-linecap="round"/>
+            <g class="anim-hinge">
+              <circle cx="96" cy="30" r="8" fill="#F5F7FA"/>
+              <line x1="96" y1="39" x2="96" y2="68" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+              <line x1="96" y1="68" x2="128" y2="68" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="96" y1="44" x2="84" y2="72" stroke="#FF6B2B" stroke-width="3.5" stroke-linecap="round"/>
+              <rect x="78" y="72" width="12" height="10" rx="2.5" fill="#FF6B2B"/>
+            </g>`;
+          break;
+
+        case 'swing':
+          graphic = `
+            <polyline points="86,100 96,68 106,100" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="96" cy="32" r="8" fill="#F5F7FA"/>
+            <line x1="96" y1="41" x2="96" y2="68" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+            <g class="anim-swing">
+              <line x1="96" y1="52" x2="132" y2="52" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="136" cy="52" r="8" fill="#FF6B2B"/>
+            </g>`;
+          break;
+
+        case 'plank-row':
+          graphic = `
+            <circle cx="66" cy="60" r="7.5" fill="#F5F7FA"/>
+            <line x1="72" y1="64" x2="138" y2="82" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+            <line x1="138" y1="82" x2="144" y2="100" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="76" y1="66" x2="72" y2="100" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
+            <g class="anim-row-pull">
+              <line x1="88" y1="68" x2="88" y2="90" stroke="#FF6B2B" stroke-width="4" stroke-linecap="round"/>
+              <rect x="82" y="88" width="12" height="9" rx="2.5" fill="#FF6B2B"/>
+            </g>`;
+          break;
+
+        case 'snatch':
+          graphic = `
+            <circle cx="100" cy="40" r="7.5" fill="#F5F7FA"/>
+            <line x1="100" y1="48" x2="100" y2="72" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+            <polyline points="100,72 82,86 82,100" fill="none" stroke="#2DD4BF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="100,72 118,86 116,100" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class="anim-snatch">
+              <line x1="104" y1="54" x2="112" y2="30" stroke="#FF6B2B" stroke-width="4" stroke-linecap="round"/>
+              <rect x="105" y="21" width="14" height="9" rx="3" fill="#FF6B2B"/>
+            </g>`;
+          break;
+
+        default: // transition / recovery
+          graphic = `
+            <circle cx="100" cy="54" r="24" fill="none" stroke="#2DD4BF" stroke-width="2.5" opacity="0.35"/>
+            <circle cx="100" cy="54" r="14" fill="none" stroke="#2DD4BF" stroke-width="2.5" class="anim-bob-slow"/>
+            <text x="100" y="58" text-anchor="middle" fill="#2DD4BF" font-size="10" font-weight="800" font-family="ui-monospace,monospace">${spec.type === 'transition' ? 'MOVE' : 'REST'}</text>`;
+          break;
+      }
+
+      return {
+        svg: `<svg viewBox="0 0 200 125" class="w-full h-full max-h-full">${bg}${graphic}${sideBadge}</svg>`,
+        cue: spec.cue,
+        side: spec.side
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. SMART ORANGETHEORY TEMPLATE PARSER
+    // -----------------------------------------------------------------------
+    function parseDurationSec(str) {
+      let total = 0;
+      const minMatch = str.match(/(\d+(?:\.\d+)?)\s*(?:min|minute|minutes)\b/i);
+      const secMatch = str.match(/(\d+(?:\.\d+)?)\s*(?:sec|second|seconds)\b/i);
+      if (minMatch) total += Math.round(parseFloat(minMatch[1]) * 60);
+      if (secMatch) total += Math.round(parseFloat(secMatch[1]));
+      return total;
+    }
+
+    function parseTemplate(rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.replace(/\t/g, '  ').trimEnd())
+        .filter((l) => l.trim().length > 0);
+
+      const steps = [];
+      let overviewLines = [];
+      let currentBlock = null;
+      let blockNotes = [];
+      let blockNumberSeen = { TREAD: 0, ROW: 0, FLOOR: 0 };
+      let currentBlockId = 0;
+
+      // Track AMRAP floor parsing
+      let pendingFloor = null;
+
+      function flushPendingFloor() {
+        if (!pendingFloor) return;
+        const firstMove = pendingFloor.subExercises[0] || {
+          name: 'Floor AMRAP Circuit',
+          reps: '',
+          side: ''
+        };
+        steps.push({
+          id: `step_${steps.length + 1}`,
+          blockId: pendingFloor.blockId,
+          blockTitle: pendingFloor.blockTitle,
+          blockOccurrence: pendingFloor.blockOccurrence,
+          category: 'FLOOR',
+          isAmrap: true,
+          isFirstInBlock: true,
+          exerciseName: pendingFloor.blockTitle,
+          previewExerciseName: firstMove.name,
+          duration: pendingFloor.duration,
+          notes: pendingFloor.notes.slice(),
+          subExercises: pendingFloor.subExercises,
+          includePreview: true,
+          benchmarkKey: null
+        });
+        pendingFloor = null;
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i];
+        const trimmed = rawLine.trim();
+        const lower = trimmed.toLowerCase();
+        const isBullet = /^[-•*]\s+/.test(trimmed);
+        const content = trimmed.replace(/^[-•*]\s+/, '').trim();
+
+        // Skip generic "2G intel" line or intro description
+        if (/^(2g|3g)\s*intel$/i.test(trimmed)) {
+          continue;
+        }
+        if (!currentBlock && !isBullet && !/(?:tread|row|floor)\s*block/i.test(trimmed)) {
+          overviewLines.push(trimmed);
+          continue;
+        }
+
+        // 1. Block Header (e.g., "Tread Block 1 - 6 minutes", "Row Block 1 - 3.5 minutes")
+        const blockHeaderMatch = trimmed.match(/^(tread|row|floor)\s*block\s*\d*\s*[-–—:]?\s*(.*)$/i);
+        if (blockHeaderMatch && !isBullet) {
+          flushPendingFloor();
+          const cat = blockHeaderMatch[1].toUpperCase();
+          blockNumberSeen[cat] = (blockNumberSeen[cat] || 0) + 1;
+          currentBlockId++;
+          const blockDur = parseDurationSec(blockHeaderMatch[2] || trimmed);
+          const cleanTitle = trimmed.split(/[-–—]/)[0].trim();
+
+          currentBlock = {
+            id: currentBlockId,
+            category: cat,
+            title: cleanTitle,
+            duration: blockDur,
+            occurrence: blockNumberSeen[cat],
+            intervalCountInBlock: 0
+          };
+          blockNotes = [];
+
+          if (cat === 'FLOOR' && blockDur > 0) {
+            // Prepare AMRAP collector; if timed intervals appear inside (like Floor Block 3), we switch cleanly
+            pendingFloor = {
+              blockId: currentBlock.id,
+              blockTitle: currentBlock.title,
+              blockOccurrence: currentBlock.occurrence,
+              duration: blockDur,
+              notes: [],
+              subExercises: [],
+              hasTimedIntervals: false
+            };
+          }
+          continue;
+        }
+
+        // 2. Standalone Transition / Recovery line outside bullets
+        if (!isBullet && (/\btransition\b/i.test(lower) || /\brecovery\b/i.test(lower) || /\bwr\b/i.test(lower))) {
+          flushPendingFloor();
+          const dur = parseDurationSec(trimmed) || 90;
+          const isTrans = /\btransition\b/i.test(lower);
+          // Attach benchmark prompt to transition right after Tread 1 or Row 1
+          let bmKey = null;
+          if (currentBlock && currentBlock.category === 'TREAD' && currentBlock.occurrence === 1) {
+            bmKey = 'tread1';
+          } else if (currentBlock && currentBlock.category === 'ROW' && currentBlock.occurrence === 1) {
+            bmKey = 'row1';
+          }
+          steps.push({
+            id: `step_${steps.length + 1}`,
+            blockId: currentBlock ? currentBlock.id : 0,
+            blockTitle: isTrans ? 'Transition' : 'Recovery',
+            blockOccurrence: 0,
+            category: isTrans ? 'TRANSITION' : 'RECOVERY',
+            isAmrap: false,
+            isFirstInBlock: false,
+            exerciseName: content,
+            previewExerciseName: content,
+            duration: dur,
+            notes: [],
+            subExercises: [],
+            includePreview: false,
+            benchmarkKey: bmKey
+          });
+          currentBlock = null;
+          blockNotes = [];
+          continue;
+        }
+
+        // 3. Non-timed Goal / Screen / Check notes inside a block
+        if (
+          isBullet &&
+          (lower.includes('goal:') ||
+            lower.includes('clear screen') ||
+            lower.includes('clear monitor') ||
+            /^check\s+distance$/i.test(content))
+        ) {
+          if (pendingFloor) {
+            pendingFloor.notes.push(content);
+          } else {
+            // If it's "Check distance" after the last interval of the block, attach to previous step
+            if (/^check\s+distance$/i.test(content) && steps.length > 0) {
+              steps[steps.length - 1].notes.push(content);
+              if (currentBlock && currentBlock.category === 'TREAD' && currentBlock.occurrence === 2) {
+                steps[steps.length - 1].benchmarkKey = 'tread2';
+              } else if (currentBlock && currentBlock.category === 'ROW' && currentBlock.occurrence === 2) {
+                steps[steps.length - 1].benchmarkKey = 'row2';
+              }
+            } else {
+              blockNotes.push(content);
+            }
+          }
+          continue;
+        }
+
+        // 4. Inside a FLOOR block: check if timed interval OR AMRAP rep-based move
+        if (currentBlock && currentBlock.category === 'FLOOR') {
+          const lineDur = parseDurationSec(content);
+          const isTimedFloorInterval = isBullet && lineDur > 0 && !/^\d+\s*x\b/i.test(content);
+
+          if (isTimedFloorInterval) {
+            // Switch Floor Block 3 style timed intervals out of AMRAP collector
+            pendingFloor = null;
+            const isRec = /\brecovery\b|\brest\b|\bwr\b/i.test(content);
+            const cleanedName = content
+              .replace(/^\d+(?:\.\d+)?\s*(?:min|minute|minutes|sec|second|seconds)\s*(?:of\s*)?/i, '')
+              .trim();
+            const displayName = isRec
+              ? 'Recovery'
+              : cleanedName.charAt(0).toUpperCase() + cleanedName.slice(1);
+
+            currentBlock.intervalCountInBlock++;
+            steps.push({
+              id: `step_${steps.length + 1}`,
+              blockId: currentBlock.id,
+              blockTitle: currentBlock.title,
+              blockOccurrence: currentBlock.occurrence,
+              category: isRec ? 'RECOVERY' : 'FLOOR',
+              isAmrap: false,
+              isFirstInBlock: currentBlock.intervalCountInBlock === 1,
+              exerciseName: displayName,
+              previewExerciseName: displayName,
+              duration: lineDur,
+              notes: blockNotes.slice(),
+              subExercises: [],
+              includePreview: !isRec,
+              benchmarkKey: null
+            });
+            blockNotes = [];
+            continue;
+          }
+
+          if (pendingFloor && isBullet) {
+            if (/^back-to-back/i.test(content) || /^repeat until/i.test(content)) {
+              if (/^back-to-back/i.test(content)) pendingFloor.notes.push(content);
+              continue;
+            }
+            // Capture rep count + exercise name + L/R marker
+            const repMatch = content.match(/^(\d+(?:\s+each)?\s*x)\s*(.+)$/i);
+            const reps = repMatch ? repMatch[1].trim() : '';
+            const rawName = repMatch ? repMatch[2].replace(/,\s*rest$/i, '').trim() : content;
+            const restAfter = /,\s*rest$/i.test(content);
+            const side = /\(l\)/i.test(rawName) ? 'L' : /\(r\)/i.test(rawName) ? 'R' : '';
+            pendingFloor.subExercises.push({
+              reps,
+              name: rawName,
+              side,
+              restAfter
+            });
+            continue;
+          }
+        }
+
+        // 5. Timed Tread or Row Intervals
+        const dur = parseDurationSec(content);
+        if (currentBlock && isBullet && dur > 0) {
+          const isWR = /\bwr\b|\brecovery\b|\brest\b/i.test(content);
+          let stepCat = currentBlock.category;
+          let exName = content;
+
+          if (isWR) {
+            stepCat = 'RECOVERY';
+            exName = /\bwr\b/i.test(content) ? 'Walking Recovery' : 'Recovery';
+          } else {
+            exName = content
+              .replace(/^\d+(?:\.\d+)?\s*(?:min|minute|minutes|sec|second|seconds)\s*/i, '')
+              .trim();
+            exName = exName.charAt(0).toUpperCase() + exName.slice(1);
+          }
+
+          currentBlock.intervalCountInBlock++;
+          let bmKey = null;
+          if (/check\s*&\s*remember\s*distance/i.test(content)) {
+            if (currentBlock.category === 'TREAD' && currentBlock.occurrence === 1) bmKey = 'tread1';
+            if (currentBlock.category === 'ROW' && currentBlock.occurrence === 1) bmKey = 'row1';
+          }
+
+          steps.push({
+            id: `step_${steps.length + 1}`,
+            blockId: currentBlock.id,
+            blockTitle: currentBlock.title,
+            blockOccurrence: currentBlock.occurrence,
+            category: stepCat,
+            isAmrap: false,
+            isFirstInBlock: currentBlock.intervalCountInBlock === 1,
+            exerciseName: exName,
+            previewExerciseName: exName,
+            duration: dur,
+            notes: blockNotes.slice(),
+            subExercises: [],
+            includePreview: !isWR,
+            benchmarkKey: bmKey
+          });
+          blockNotes = [];
+        }
+      }
+
+      flushPendingFloor();
+
+      return {
+        overview: overviewLines.join(' '),
+        steps
+      };
+    }
+
+    function stepShouldShowPreview(step) {
+      if (!settings.previewEnabled) return false;
+      if (!step.includePreview) return false;
+      if (step.category === 'RECOVERY' || step.category === 'TRANSITION') return false;
+      if (settings.previewScope === 'new-block') {
+        return !!step.isFirstInBlock;
+      }
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. AUDIO ENGINE (Web Audio API + Web Speech API + iOS audioSession)
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+    let audioQueue = [];
+    let audioQueueRunning = false;
+    let restoreSessionTimer = null;
+
+    function checkAudioSessionSupport() {
+      const badge = document.getElementById('audiosession-support-badge');
+      if ('audioSession' in navigator) {
+        badge.textContent = 'audioSession OK';
+        badge.className = 'text-[10px] font-mono text-teal';
+      } else {
+        badge.textContent = 'Fallback Mode';
+        badge.className = 'text-[10px] font-mono text-amberGlow';
+      }
+    }
+
+    function setAudioSessionType(type) {
+      try {
+        if ('audioSession' in navigator) {
+          navigator.audioSession.type = type;
+        }
+      } catch (e) {
+        console.warn('audioSession warning:', e);
+      }
+    }
+
+    function unlockAudioEngine() {
+      setAudioSessionType('ambient');
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {
+        console.warn('AudioContext unlock warning:', e);
+      }
+    }
+
+    function getTargetCueSessionType() {
+      if (settings.musicMode === 'pause') return 'transient-solo';
+      if (settings.musicMode === 'mix') return 'ambient';
+      return 'transient'; // 'duck'
+    }
+
+    function enqueueAudioCue(task) {
+      if (settings.muted) return;
+      audioQueue.push(task);
+      if (!audioQueueRunning) processAudioQueue();
+    }
+
+    function processAudioQueue() {
+      if (audioQueue.length === 0) {
+        audioQueueRunning = false;
+        if (restoreSessionTimer) clearTimeout(restoreSessionTimer);
+        restoreSessionTimer = setTimeout(() => {
+          setAudioSessionType('ambient');
+        }, 160);
+        return;
+      }
+
+      audioQueueRunning = true;
+      if (restoreSessionTimer) {
+        clearTimeout(restoreSessionTimer);
+        restoreSessionTimer = null;
+      }
+
+      const task = audioQueue.shift();
+      const targetType = getTargetCueSessionType();
+      setAudioSessionType(targetType);
+
+      // Give iOS ~120ms to lower background music volume before playing cue
+      setTimeout(() => {
+        if (task.kind === 'tone') {
+          playToneImmediate(task.freq, task.durationSec, task.gain || 0.3);
+          setTimeout(processAudioQueue, Math.round((task.durationSec + 0.05) * 1000));
+        } else if (task.kind === 'speech') {
+          speakImmediate(task.text, processAudioQueue);
+        } else if (task.kind === 'tone-and-speech') {
+          playToneImmediate(task.freq || 720, 0.14, 0.25);
+          setTimeout(() => speakImmediate(task.text, processAudioQueue), 150);
+        } else {
+          processAudioQueue();
+        }
+      }, targetType === 'ambient' ? 0 : 120);
+    }
+
+    function playToneImmediate(freq, durationSec, peakGain = 0.28) {
+      try {
+        unlockAudioEngine();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(peakGain, audioCtx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + durationSec + 0.02);
+      } catch (e) {
+        console.warn('Tone error:', e);
+      }
+    }
+
+    function speakImmediate(text, onDone) {
+      if (!('speechSynthesis' in window)) {
+        onDone();
+        return;
+      }
+      let finished = false;
+      const doneOnce = () => {
+        if (finished) return;
+        finished = true;
+        onDone();
+      };
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const enVoice = voices.find((v) => v.lang && v.lang.startsWith('en') && /samantha|alex|aaron|nicky|daniel/i.test(v.name))
+          || voices.find((v) => v.lang && v.lang.startsWith('en'));
+        if (enVoice) utter.voice = enVoice;
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+
+        // Safety fallback timeout in case iOS Safari misses onend
+        const estMs = Math.max(2200, Math.min(7500, text.length * 95 + 1200));
+        const safetyTimer = setTimeout(doneOnce, estMs);
+
+        utter.onend = () => {
+          clearTimeout(safetyTimer);
+          doneOnce();
+        };
+        utter.onerror = () => {
+          clearTimeout(safetyTimer);
+          doneOnce();
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        doneOnce();
+      }
+    }
+
+    function testAudioCueAndDucking() {
+      unlockAudioEngine();
+      enqueueAudioCue({ kind: 'tone', freq: 520, durationSec: 0.14 });
+      enqueueAudioCue({ kind: 'tone', freq: 660, durationSec: 0.14 });
+      enqueueAudioCue({
+        kind: 'speech',
+        text: `Audio ducking test. Music should ${settings.musicMode === 'pause' ? 'pause' : settings.musicMode === 'duck' ? 'lower in volume' : 'continue playing'} during cues and return to normal now.`
+      });
+      showToast(`Testing ${settings.musicMode.toUpperCase()} cue...`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. SCREEN WAKE LOCK
+    // -----------------------------------------------------------------------
+    async function requestWakeLock() {
+      const pill = document.getElementById('run-wakelock-pill');
+      if (!('wakeLock' in navigator)) {
+        pill.textContent = 'No WL';
+        return;
+      }
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        pill.textContent = 'Awake ON';
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal/15 border border-teal/50 text-teal';
+        wakeLockSentinel.addEventListener('release', () => {
+          pill.textContent = 'Awake';
+          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-obsidian border border-borderDark text-mutedText';
+        });
+      } catch (e) {
+        // Ignore if denied or battery saver active
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        wakeLockSentinel.release().catch(() => {});
+        wakeLockSentinel = null;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. RUNNER ENGINE (Accurate performance.now() delta timer)
+    // -----------------------------------------------------------------------
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.ceil(totalSec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatSpokenDuration(sec) {
+      const s = Math.round(sec);
+      if (s % 60 === 0) {
+        const m = s / 60;
+        return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+      }
+      if (s > 60) {
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m} minute${m > 1 ? 's' : ''} ${r} seconds`;
+      }
+      return `${s} seconds`;
+    }
+
+    function resetPhaseFlags() {
+      halfwayFired = false;
+      warn10sFired = false;
+      lastPipSecond = -1;
+      lastDisplayedSecond = -1;
+    }
+
+    function enterStep(index, autoPlay = false, forceSkipPreview = false) {
+      if (workoutSteps.length === 0) return;
+      if (index >= workoutSteps.length) {
+        completeWorkout();
+        return;
+      }
+
+      currentStepIndex = Math.max(0, index);
+      const step = workoutSteps[currentStepIndex];
+      activeAmrapMoveIdx = 0;
+
+      document.getElementById('run-complete-stage').classList.add('hidden');
+      document.getElementById('run-active-stage').classList.remove('hidden');
+
+      const usePreview = !forceSkipPreview && stepShouldShowPreview(step);
+      currentPhase = usePreview ? 'preview' : 'active';
+      phaseDurationMs = (usePreview ? 10 : step.duration) * 1000;
+      phaseRemainingMs = phaseDurationMs;
+      resetPhaseFlags();
+
+      renderRunStage();
+
+      if (autoPlay) {
+        startEngineLoop();
+        announcePhaseStart();
+      } else {
+        updatePlayPauseButton();
+      }
+    }
+
+    function announcePhaseStart() {
+      const step = workoutSteps[currentStepIndex];
+      if (!step) return;
+
+      if (currentPhase === 'preview') {
+        if (settings.cueStart) {
+          enqueueAudioCue({
+            kind: 'tone-and-speech',
+            freq: 587,
+            text: `Coming up: ${step.previewExerciseName}. 10 second demo.`
+          });
+        }
+      } else if (currentPhase === 'active') {
+        if (settings.cueStart) {
+          let extra = '';
+          if (step.category === 'TREAD' && step.blockOccurrence === 2 && benchmarks.tread1) {
+            extra = ` Match or beat ${benchmarks.tread1}.`;
+          } else if (step.category === 'ROW' && step.blockOccurrence === 2 && benchmarks.row1) {
+            extra = ` Match or beat ${benchmarks.row1}.`;
+          }
+          enqueueAudioCue({
+            kind: 'tone-and-speech',
+            freq: 880,
+            text: `Start ${formatSpokenDuration(step.duration)}, ${step.exerciseName}.${extra}`
+          });
+        }
+      }
+    }
+
+    function togglePlayPause() {
+      if (workoutSteps.length === 0) {
+        showToast('Parse a workout template first');
+        return;
+      }
+      unlockAudioEngine();
+
+      if (currentPhase === 'complete') {
+        restartFullWorkout();
+        return;
+      }
+
+      if (isRunning) {
+        pauseEngineLoop();
+      } else {
+        const wasAtStart = Math.abs(phaseRemainingMs - phaseDurationMs) < 50;
+        startEngineLoop();
+        if (wasAtStart) {
+          announcePhaseStart();
+        }
+      }
+    }
+
+    function startEngineLoop() {
+      if (isRunning) return;
+      isRunning = true;
+      lastTickPerf = performance.now();
+      requestWakeLock();
+      updatePlayPauseButton();
+
+      const vid = document.getElementById('run-video-el');
+      if (!vid.classList.contains('hidden')) {
+        vid.play().catch(() => {});
+      }
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(tickEngine);
+      }
+    }
+
+    function pauseEngineLoop() {
+      isRunning = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      releaseWakeLock();
+      setAudioSessionType('ambient');
+      const vid = document.getElementById('run-video-el');
+      vid.pause();
+      updatePlayPauseButton();
+    }
+
+    function tickEngine(now) {
+      if (!isRunning) return;
+
+      const delta = Math.min(2000, now - lastTickPerf);
+      lastTickPerf = now;
+      phaseRemainingMs -= delta;
+
+      if (phaseRemainingMs <= 0) {
+        handlePhaseComplete();
+        if (!isRunning) return;
+      } else {
+        checkMidPhaseAudioCues();
+      }
+
+      updateTimerVisuals();
+      rafId = requestAnimationFrame(tickEngine);
+    }
+
+    function checkMidPhaseAudioCues() {
+      const remSec = Math.ceil(phaseRemainingMs / 1000);
+      const totalSec = phaseDurationMs / 1000;
+      const step = workoutSteps[currentStepIndex];
+
+      if (currentPhase === 'preview' || currentPhase === 'mid-demo') {
+        if (settings.cue321 && remSec <= 3 && remSec >= 1 && remSec !== lastPipSecond) {
+          lastPipSecond = remSec;
+          enqueueAudioCue({ kind: 'tone', freq: 520, durationSec: 0.13 });
+        }
+        return;
+      }
+
+      // Halfway cue (intervals >= 20s)
+      if (settings.cueHalfway && totalSec >= 20 && !halfwayFired && phaseRemainingMs <= phaseDurationMs / 2) {
+        const isRec = step && (step.category === 'RECOVERY' || step.category === 'TRANSITION');
+        if (!isRec || totalSec >= 60) {
+          halfwayFired = true;
+          const leftSec = Math.round(totalSec / 2);
+          enqueueAudioCue({
+            kind: 'tone-and-speech',
+            freq: 620,
+            text: `Halfway there. ${formatSpokenDuration(leftSec)} left.`
+          });
+        }
+      }
+
+      // 10-second warning (intervals >= 30s)
+      if (settings.cue10s && totalSec >= 30 && !warn10sFired && remSec === 10) {
+        warn10sFired = true;
+        enqueueAudioCue({ kind: 'tone-and-speech', freq: 680, text: '10 seconds.' });
+      }
+
+      // 3-2-1 countdown pips
+      if (settings.cue321 && remSec <= 3 && remSec >= 1 && remSec !== lastPipSecond) {
+        lastPipSecond = remSec;
+        enqueueAudioCue({ kind: 'tone', freq: 520, durationSec: 0.13 });
+      }
+    }
+
+    function handlePhaseComplete() {
+      if (currentPhase === 'mid-demo') {
+        currentPhase = 'active';
+        const step = workoutSteps[currentStepIndex];
+        phaseDurationMs = step.duration * 1000;
+        phaseRemainingMs = midDemoReturnRemainingMs;
+        lastTickPerf = performance.now();
+        resetPhaseFlags();
+        renderRunStage();
+        return;
+      }
+
+      if (currentPhase === 'preview') {
+        currentPhase = 'active';
+        const step = workoutSteps[currentStepIndex];
+        phaseDurationMs = step.duration * 1000;
+        phaseRemainingMs = phaseDurationMs;
+        lastTickPerf = performance.now();
+        resetPhaseFlags();
+        renderRunStage();
+        announcePhaseStart();
+        return;
+      }
+
+      // Active / Recovery phase ended
+      const nextStepObj = workoutSteps[currentStepIndex + 1];
+      if (settings.cueEnd) {
+        if (nextStepObj) {
+          enqueueAudioCue({
+            kind: 'tone-and-speech',
+            freq: 880,
+            text: `Time! Next up: ${nextStepObj.exerciseName}.`
+          });
+        } else {
+          enqueueAudioCue({
+            kind: 'tone-and-speech',
+            freq: 980,
+            text: 'Workout complete! Amazing job.'
+          });
+        }
+      }
+
+      if (currentStepIndex < workoutSteps.length - 1) {
+        enterStep(currentStepIndex + 1, true);
+      } else {
+        completeWorkout();
+      }
+    }
+
+    function skipPreviewNow() {
+      if (currentPhase === 'preview') {
+        currentPhase = 'active';
+        const step = workoutSteps[currentStepIndex];
+        phaseDurationMs = step.duration * 1000;
+        phaseRemainingMs = phaseDurationMs;
+        lastTickPerf = performance.now();
+        resetPhaseFlags();
+        renderRunStage();
+        if (isRunning) announcePhaseStart();
+      } else if (currentPhase === 'mid-demo') {
+        currentPhase = 'active';
+        const step = workoutSteps[currentStepIndex];
+        phaseDurationMs = step.duration * 1000;
+        phaseRemainingMs = midDemoReturnRemainingMs;
+        lastTickPerf = performance.now();
+        renderRunStage();
+      }
+    }
+
+    function triggerMidBlockDemoPause() {
+      const step = workoutSteps[currentStepIndex];
+      if (!step || !step.isAmrap || currentPhase !== 'active') return;
+      midDemoReturnRemainingMs = phaseRemainingMs;
+      currentPhase = 'mid-demo';
+      phaseDurationMs = 10000;
+      phaseRemainingMs = 10000;
+      lastTickPerf = performance.now();
+      resetPhaseFlags();
+      renderRunStage();
+      if (isRunning && settings.cueStart) {
+        const mv = step.subExercises[activeAmrapMoveIdx];
+        enqueueAudioCue({ kind: 'tone-and-speech', freq: 587, text: `Quick demo: ${mv ? mv.name : 'Move'}.` });
+      }
+    }
+
+    function nextStep() {
+      if (currentStepIndex < workoutSteps.length - 1) {
+        enterStep(currentStepIndex + 1, isRunning);
+      } else {
+        completeWorkout();
+      }
+    }
+
+    function prevStep() {
+      if (currentStepIndex > 0) {
+        enterStep(currentStepIndex - 1, isRunning);
+      } else {
+        enterStep(0, isRunning);
+      }
+    }
+
+    function adjustCurrentTime(deltaSec) {
+      phaseRemainingMs = Math.max(1000, Math.min(phaseDurationMs + 300000, phaseRemainingMs + deltaSec * 1000));
+      if (phaseRemainingMs > phaseDurationMs) phaseDurationMs = phaseRemainingMs;
+      updateTimerVisuals();
+    }
+
+    function restartCurrentStep() {
+      enterStep(currentStepIndex, isRunning, currentPhase === 'active');
+    }
+
+    function restartFullWorkout() {
+      pauseEngineLoop();
+      enterStep(0, false);
+    }
+
+    function completeWorkout() {
+      pauseEngineLoop();
+      currentPhase = 'complete';
+      document.getElementById('run-active-stage').classList.add('hidden');
+      document.getElementById('run-complete-stage').classList.remove('hidden');
+
+      const totals = computePlanTotals();
+      document.getElementById('complete-total-time').textContent = `Total time completed: ${formatMMSS(totals.total)}`;
+      document.getElementById('complete-tread-1').textContent = benchmarks.tread1 || 'Not logged';
+      document.getElementById('complete-tread-2').textContent = benchmarks.tread2 || 'Not logged';
+      document.getElementById('complete-row-1').textContent = benchmarks.row1 || 'Not logged';
+      document.getElementById('complete-row-2').textContent = benchmarks.row2 || 'Not logged';
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. UI RENDERING: RUN STAGE
+    // -----------------------------------------------------------------------
+    function renderRunStage() {
+      if (workoutSteps.length === 0) return;
+      const step = workoutSteps[currentStepIndex];
+      const next = workoutSteps[currentStepIndex + 1];
+
+      // Header pills
+      document.getElementById('run-step-counter').textContent = `${currentStepIndex + 1} / ${workoutSteps.length}`;
+      document.getElementById('run-block-label').textContent = step.blockTitle;
+
+      // Determine phase colors & banner
+      const banner = document.getElementById('run-phase-banner');
+      const dot = document.getElementById('run-phase-dot');
+      const phaseText = document.getElementById('run-phase-text');
+      const skipBtn = document.getElementById('btn-skip-preview');
+      const ring = document.getElementById('run-progress-ring');
+      const clockCard = document.getElementById('run-clock-card');
+
+      clockCard.classList.remove('phase-pulse-amber', 'phase-pulse-tangerine');
+
+      if (currentPhase === 'preview' || currentPhase === 'mid-demo') {
+        banner.className = 'rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border bg-amberGlow/15 border-amberGlow/60 text-amberGlow transition-colors';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amberGlow shrink-0';
+        phaseText.textContent = currentPhase === 'mid-demo' ? 'PAUSED CLOCK — 10s FORM DEMO' : 'UP NEXT — 10s VISUAL DEMO';
+        skipBtn.classList.remove('hidden');
+        ring.setAttribute('stroke', '#FBBF24');
+        document.getElementById('run-timer-label').textContent = 'DEMO';
+        clockCard.classList.add('phase-pulse-amber');
+      } else if (step.category === 'RECOVERY' || step.category === 'TRANSITION') {
+        banner.className = 'rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border bg-teal/15 border-teal/50 text-teal transition-colors';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-teal shrink-0';
+        phaseText.textContent = step.category === 'TRANSITION' ? 'TRANSITION' : 'RECOVERY';
+        skipBtn.classList.add('hidden');
+        ring.setAttribute('stroke', '#2DD4BF');
+        document.getElementById('run-timer-label').textContent = 'REST';
+      } else {
+        banner.className = 'rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border bg-tangerine/15 border-tangerine/50 text-tangerine transition-colors';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-tangerine shrink-0';
+        phaseText.textContent = 'ACTIVE INTERVAL';
+        skipBtn.classList.add('hidden');
+        ring.setAttribute('stroke', '#FF6B2B');
+        document.getElementById('run-timer-label').textContent = 'REMAINING';
+      }
+
+      // Exercise display name (for AMRAP, show selected sub-exercise visual)
+      let displayMoveName = step.exerciseName;
+      let visualMoveName = step.exerciseName;
+      if (step.isAmrap && step.subExercises.length > 0) {
+        const mv = step.subExercises[activeAmrapMoveIdx] || step.subExercises[0];
+        visualMoveName = mv.name;
+        if (currentPhase === 'preview' || currentPhase === 'mid-demo') {
+          displayMoveName = `${mv.reps ? mv.reps + ' ' : ''}${mv.name}`;
+        }
+      }
+
+      document.getElementById('run-exercise-title').textContent = displayMoveName;
+      document.getElementById('run-notes-text').textContent = step.notes.join(' • ');
+
+      // Category & Target badges
+      const catBadge = document.getElementById('run-category-badge');
+      catBadge.textContent = step.category;
+      catBadge.className =
+        step.category === 'RECOVERY' || step.category === 'TRANSITION'
+          ? 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal text-obsidian'
+          : 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-tangerine text-white';
+
+      const targetBadge = document.getElementById('run-target-badge');
+      if (step.category === 'TREAD' && step.blockOccurrence === 2 && benchmarks.tread1) {
+        targetBadge.textContent = `Beat ${benchmarks.tread1}`;
+        targetBadge.classList.remove('hidden');
+      } else if (step.category === 'ROW' && step.blockOccurrence === 2 && benchmarks.row1) {
+        targetBadge.textContent = `Beat ${benchmarks.row1}`;
+        targetBadge.classList.remove('hidden');
+      } else {
+        targetBadge.classList.add('hidden');
+      }
+
+      // Render Visual (User clip OR animated SVG)
+      const visualCard = document.getElementById('run-visual-card');
+      visualCard.classList.toggle('hidden', !showRunVisual && currentPhase === 'active');
+
+      const clip = findClipForExercise(visualMoveName);
+      const vidEl = document.getElementById('run-video-el');
+      const svgEl = document.getElementById('run-svg-el');
+      const sourceBadge = document.getElementById('run-visual-source-badge');
+      const svgSpec = renderAnimatedSVG(visualMoveName, step.category);
+
+      const sideBadge = document.getElementById('run-side-badge');
+      if (svgSpec.side) {
+        sideBadge.textContent = `Side: ${svgSpec.side}`;
+        sideBadge.classList.remove('hidden');
+      } else {
+        sideBadge.classList.add('hidden');
+      }
+
+      document.getElementById('run-form-cue-text').textContent = svgSpec.cue;
+
+      if (clip) {
+        svgEl.classList.add('hidden');
+        vidEl.classList.remove('hidden');
+        vidEl.muted = true;
+        vidEl.defaultMuted = true;
+        vidEl.playsInline = true;
+        vidEl.loop = true;
+        if (vidEl.src !== clip.url) vidEl.src = clip.url;
+        if (isRunning) vidEl.play().catch(() => {});
+        sourceBadge.textContent = 'Saved Clip';
+        sourceBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal/15 text-teal border border-teal/40 shrink-0';
+      } else {
+        vidEl.pause();
+        vidEl.classList.add('hidden');
+        svgEl.classList.remove('hidden');
+        svgEl.innerHTML = svgSpec.svg;
+        sourceBadge.textContent = 'SVG Demo';
+        sourceBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface text-amberGlow border border-borderDark shrink-0';
+      }
+
+      // Benchmark Distance Logger visibility
+      const distLogger = document.getElementById('run-distance-logger');
+      if (step.benchmarkKey) {
+        const labels = {
+          tread1: 'Save Tread Block 1 Distance',
+          tread2: 'Save Tread Block 2 Distance',
+          row1: 'Save Row Block 1 Distance',
+          row2: 'Save Row Block 2 Distance'
+        };
+        document.getElementById('run-distance-label').textContent = labels[step.benchmarkKey] || 'Save Distance';
+        document.getElementById('run-distance-input').value = benchmarks[step.benchmarkKey] || '';
+        distLogger.classList.remove('hidden');
+      } else {
+        distLogger.classList.add('hidden');
+      }
+
+      // AMRAP Drawer
+      const amrapDrawer = document.getElementById('run-amrap-drawer');
+      if (step.isAmrap && step.subExercises.length > 0) {
+        amrapDrawer.classList.remove('hidden');
+        document.getElementById('run-amrap-chips').innerHTML = step.subExercises
+          .map((mv, idx) => {
+            const active = idx === activeAmrapMoveIdx;
+            const hasClip = !!findClipForExercise(mv.name);
+            return `
+              <button type="button" onclick="selectAmrapMove(${idx})"
+                class="text-left px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition active:scale-95 ${
+                  active
+                    ? 'bg-tangerine text-white border-tangerine shadow'
+                    : 'bg-obsidian text-offwhite/90 border-borderDark hover:border-slate-500'
+                }">
+                ${mv.reps ? `<span class="font-mono text-[10px] opacity-85">${mv.reps}</span>` : ''}
+                <span class="truncate max-w-[190px]">${mv.name}</span>
+                <span class="w-1.5 h-1.5 rounded-full ${hasClip ? 'bg-teal' : 'bg-amberGlow'} shrink-0"></span>
+              </button>
+            `;
+          })
+          .join('');
+      } else {
+        amrapDrawer.classList.add('hidden');
+      }
+
+      // Next label
+      document.getElementById('run-up-next-mini').textContent = next
+        ? `Next: ${next.exerciseName}`
+        : 'Final Step!';
+
+      updateTimerVisuals();
+      updatePlayPauseButton();
+    }
+
+    function updateTimerVisuals() {
+      const remSec = Math.ceil(phaseRemainingMs / 1000);
+      if (remSec !== lastDisplayedSecond) {
+        lastDisplayedSecond = remSec;
+        document.getElementById('run-timer-digits').textContent = formatMMSS(remSec);
+      }
+
+      // SVG Progress Ring (circumference = 2 * PI * 88 = 552.92)
+      const C = 552.92;
+      const ratio = phaseDurationMs > 0 ? Math.max(0, Math.min(1, phaseRemainingMs / phaseDurationMs)) : 0;
+      const offset = C * (1 - ratio);
+      document.getElementById('run-progress-ring').style.strokeDashoffset = offset.toFixed(2);
+
+      // Overall progress & time left
+      const totals = computePlanTotals();
+      let remainingAll = phaseRemainingMs / 1000;
+      for (let i = currentStepIndex + 1; i < workoutSteps.length; i++) {
+        remainingAll += workoutSteps[i].duration + (stepShouldShowPreview(workoutSteps[i]) ? 10 : 0);
+      }
+      document.getElementById('run-remaining-total').textContent = `Left: ${formatMMSS(remainingAll)}`;
+      const completedPct = totals.total > 0 ? Math.max(0, Math.min(100, ((totals.total - remainingAll) / totals.total) * 100)) : 0;
+      document.getElementById('run-overall-progress').style.width = `${completedPct.toFixed(1)}%`;
+    }
+
+    function updatePlayPauseButton() {
+      const playIcon = document.getElementById('icon-run-play');
+      const pauseIcon = document.getElementById('icon-run-pause');
+      const label = document.getElementById('label-run-play-pause');
+
+      if (isRunning) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        label.textContent = 'PAUSE';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        const atVeryStart = Math.abs(phaseRemainingMs - phaseDurationMs) < 50;
+        label.textContent = atVeryStart ? 'START WORKOUT' : 'RESUME';
+      }
+    }
+
+    function selectAmrapMove(idx) {
+      activeAmrapMoveIdx = idx;
+      renderRunStage();
+    }
+
+    function toggleRunVisualVisibility() {
+      showRunVisual = !showRunVisual;
+      document.getElementById('btn-toggle-visual').textContent = showRunVisual ? 'Hide Visual' : 'Show Visual';
+      renderRunStage();
+    }
+
+    function saveCurrentBenchmarkDistance() {
+      const step = workoutSteps[currentStepIndex];
+      if (!step || !step.benchmarkKey) return;
+      const val = document.getElementById('run-distance-input').value.trim();
+      benchmarks[step.benchmarkKey] = val;
+      saveJSON(LS_KEYS.benchmarks, benchmarks);
+      showToast(val ? `Saved target: ${val}` : 'Distance cleared');
+      renderPlanTab();
+      renderRunStage();
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. UI RENDERING: PLAN / TIMELINE TAB
+    // -----------------------------------------------------------------------
+    function computePlanTotals() {
+      let active = 0;
+      let recovery = 0;
+      let preview = 0;
+      workoutSteps.forEach((s) => {
+        if (s.category === 'RECOVERY' || s.category === 'TRANSITION') {
+          recovery += s.duration;
+        } else {
+          active += s.duration;
+        }
+        if (stepShouldShowPreview(s)) {
+          preview += 10;
+        }
+      });
+      return { active, recovery, raw: active + recovery, preview, total: active + recovery + preview };
+    }
+
+    function renderPlanTab() {
+      const totals = computePlanTotals();
+      document.getElementById('plan-stat-raw').textContent = formatMMSS(totals.raw);
+      document.getElementById('plan-stat-preview').textContent = formatMMSS(totals.preview);
+      document.getElementById('plan-stat-total').textContent = formatMMSS(totals.total);
+      document.getElementById('plan-stat-active-rec').textContent =
+        `Active: ${formatMMSS(totals.active)} • Recovery/Trans: ${formatMMSS(totals.recovery)}`;
+
+      const strip = document.getElementById('plan-benchmark-strip');
+      if (benchmarks.tread1 || benchmarks.row1) {
+        strip.classList.remove('hidden');
+        document.getElementById('plan-benchmark-tread').textContent = `Tread 1: ${benchmarks.tread1 || '—'}`;
+        document.getElementById('plan-benchmark-row').textContent = `Row 1: ${benchmarks.row1 || '—'}`;
+      } else {
+        strip.classList.add('hidden');
+      }
+
+      const container = document.getElementById('plan-steps-container');
+      container.innerHTML = workoutSteps
+        .map((s, idx) => {
+          const isRest = s.category === 'RECOVERY' || s.category === 'TRANSITION';
+          const badgeColor =
+            s.category === 'TREAD'
+              ? 'bg-tangerine text-white'
+              : s.category === 'ROW'
+              ? 'bg-orange-500 text-white'
+              : s.category === 'FLOOR'
+              ? 'bg-amberGlow text-obsidian'
+              : 'bg-teal text-obsidian';
+          const hasClip = !!findClipForExercise(s.previewExerciseName);
+          const willPreview = stepShouldShowPreview(s);
+
+          return `
+            <div class="bg-card border border-borderDark rounded-2xl p-3.5 space-y-2.5 shadow">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${badgeColor}">${s.category}</span>
+                    <span class="text-[11px] text-mutedText font-medium truncate">${s.blockTitle}</span>
+                    ${willPreview ? '<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amberGlow/15 text-amberGlow border border-amberGlow/40">+10s Demo</span>' : ''}
+                    <span class="w-2 h-2 rounded-full ${hasClip ? 'bg-teal' : 'bg-amberGlow'}" title="${hasClip ? 'Custom Clip Uploaded' : 'Built-in SVG Demo'}"></span>
+                  </div>
+                  <h3 class="text-sm font-bold text-offwhite leading-snug">${s.exerciseName}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-mono tnum text-base font-extrabold text-offwhite">${formatMMSS(s.duration)}</span>
+                </div>
+              </div>
+
+              ${
+                s.notes.length > 0
+                  ? `<p class="text-[11px] text-teal bg-obsidian border border-borderDark rounded-lg px-2.5 py-1.5">${s.notes.join(' • ')}</p>`
+                  : ''
+              }
+
+              ${
+                s.subExercises && s.subExercises.length > 0
+                  ? `<ul class="bg-obsidian border border-borderDark rounded-xl p-2.5 space-y-1 text-[11px] text-offwhite/90">
+                      ${s.subExercises
+                        .map(
+                          (mv) => `
+                          <li class="flex items-center justify-between gap-2">
+                            <span class="truncate"><span class="font-mono text-tangerine font-bold">${mv.reps}</span> ${mv.name}</span>
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${findClipForExercise(mv.name) ? 'bg-teal' : 'bg-amberGlow'}"></span>
+                          </li>`
+                        )
+                        .join('')}
+                    </ul>`
+                  : ''
+              }
+
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-borderDark/70">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustStepDuration(${idx}, -15)" class="px-2 py-1 rounded-lg bg-obsidian border border-borderDark text-[11px] font-mono font-bold text-offwhite active:scale-95">-15s</button>
+                  <button type="button" onclick="adjustStepDuration(${idx}, 15)" class="px-2 py-1 rounded-lg bg-obsidian border border-borderDark text-[11px] font-mono font-bold text-offwhite active:scale-95">+15s</button>
+                  ${
+                    !isRest
+                      ? `<label class="flex items-center gap-1 text-[10.5px] text-mutedText ml-1 cursor-pointer">
+                          <input type="checkbox" ${s.includePreview ? 'checked' : ''} onchange="toggleStepPreview(${idx}, this.checked)" class="accent-amberGlow w-3.5 h-3.5 rounded"/>
+                          Demo
+                        </label>`
+                      : ''
+                  }
+                </div>
+                <button type="button" onclick="jumpToStep(${idx}, true)" class="text-[11px] font-bold bg-surface hover:bg-tangerine hover:text-white border border-borderDark text-offwhite px-3 py-1 rounded-lg transition active:scale-95">
+                  Jump Here
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function adjustStepDuration(idx, deltaSec) {
+      if (!workoutSteps[idx]) return;
+      workoutSteps[idx].duration = Math.max(15, workoutSteps[idx].duration + deltaSec);
+      renderPlanTab();
+      if (currentStepIndex === idx && currentPhase === 'active') {
+        enterStep(idx, false, true);
+      }
+    }
+
+    function toggleStepPreview(idx, checked) {
+      if (!workoutSteps[idx]) return;
+      workoutSteps[idx].includePreview = checked;
+      renderPlanTab();
+    }
+
+    function jumpToStep(idx, autoStart = false) {
+      pauseEngineLoop();
+      switchTab('run');
+      enterStep(idx, autoStart);
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. UI RENDERING: CLIPS LIBRARY TAB
+    // -----------------------------------------------------------------------
+    function getAllKnownExercises() {
+      const seen = new Map();
+      workoutSteps.forEach((s) => {
+        if (s.category === 'RECOVERY' || s.category === 'TRANSITION') return;
+        if (s.isAmrap && s.subExercises.length > 0) {
+          s.subExercises.forEach((mv) => {
+            const k = normalizeKey(mv.name);
+            if (!seen.has(k)) seen.set(k, { key: k, label: mv.name, category: 'FLOOR' });
+          });
+        } else {
+          const k = normalizeKey(s.exerciseName);
+          if (!seen.has(k)) seen.set(k, { key: k, label: s.exerciseName, category: s.category });
+        }
+      });
+      customExercises.forEach((name) => {
+        const k = normalizeKey(name);
+        if (!seen.has(k)) seen.set(k, { key: k, label: name, category: 'FLOOR' });
+      });
+      return Array.from(seen.values());
+    }
+
+    function renderClipsTab() {
+      const exercises = getAllKnownExercises();
+      const uploadedCount = clipsMap.size;
+      let totalBytes = 0;
+      clipsMap.forEach((c) => (totalBytes += c.sizeBytes || 0));
+      const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+      document.getElementById('clips-storage-badge').textContent = `${uploadedCount} clip${uploadedCount === 1 ? '' : 's'} • ${mb} MB`;
+
+      const container = document.getElementById('clips-list-container');
+      container.innerHTML = exercises
+        .map((ex) => {
+          const clip = clipsMap.get(ex.key);
+          const svgSpec = renderAnimatedSVG(ex.label, ex.category);
+          return `
+            <div class="bg-card border border-borderDark rounded-2xl p-3 flex items-center gap-3">
+              <div class="w-24 h-16 rounded-xl overflow-hidden bg-obsidian border border-borderDark shrink-0 flex items-center justify-center">
+                ${
+                  clip
+                    ? `<video src="${clip.url}" class="w-full h-full object-cover" muted defaultMuted playsinline loop disableRemotePlayback onmouseover="this.play()" onmouseout="this.pause()"></video>`
+                    : svgSpec.svg
+                }
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-xs font-bold text-offwhite truncate">${ex.label}</p>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    clip
+                      ? 'bg-teal/15 text-teal border border-teal/40'
+                      : 'bg-amberGlow/15 text-amberGlow border border-amberGlow/40'
+                  }">
+                    ${clip ? 'Custom Clip' : 'SVG Demo'}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2 pt-0.5">
+                  <label class="cursor-pointer text-[11px] font-bold bg-surface hover:bg-[#283140] border border-borderDark text-offwhite px-2.5 py-1 rounded-lg transition active:scale-95">
+                    ${clip ? 'Replace' : 'Upload Clip'}
+                    <input type="file" accept="video/*" class="hidden" onchange="handleClipUpload(event, '${ex.key}', '${escapeAttr(ex.label)}')" />
+                  </label>
+                  ${
+                    clip
+                      ? `<button type="button" onclick="handleClipDelete('${ex.key}')" class="text-[11px] font-bold text-red-400 hover:text-red-300 px-2 py-1">Delete</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    async function handleClipUpload(event, key, label) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        showToast('Saving clip offline...');
+        await putClipInDB(key, label, file);
+        await loadAllClipsFromDB();
+        renderClipsTab();
+        renderPlanTab();
+        renderRunStage();
+        showToast(`Saved clip for ${label}`);
+      } catch (e) {
+        console.error(e);
+        showToast('Failed to save clip');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function handleClipDelete(key) {
+      await deleteClipFromDB(key);
+      await loadAllClipsFromDB();
+      renderClipsTab();
+      renderPlanTab();
+      renderRunStage();
+      showToast('Clip removed (using SVG demo)');
+    }
+
+    function addCustomExerciseToLibrary() {
+      const input = document.getElementById('custom-clip-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!customExercises.includes(name)) {
+        customExercises.push(name);
+        saveJSON(LS_KEYS.customExercises, customExercises);
+      }
+      input.value = '';
+      renderClipsTab();
+      showToast(`Added "${name}"`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. SETTINGS & NAVIGATION HELPERS
+    // -----------------------------------------------------------------------
+    function applySettingsToUI() {
+      document.getElementById('setting-preview-enabled').checked = settings.previewEnabled;
+      document.getElementById('setting-cue-start').checked = settings.cueStart;
+      document.getElementById('setting-cue-halfway').checked = settings.cueHalfway;
+      document.getElementById('setting-cue-10s').checked = settings.cue10s;
+      document.getElementById('setting-cue-321').checked = settings.cue321;
+      document.getElementById('setting-cue-end').checked = settings.cueEnd;
+
+      document.getElementById('preview-scope-wrapper').classList.toggle('opacity-40', !settings.previewEnabled);
+
+      document.querySelectorAll('.preview-scope-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-scope') === settings.previewScope;
+        btn.className = active
+          ? 'preview-scope-btn py-2 px-2.5 rounded-xl border text-[11px] font-bold transition active:scale-95 text-center bg-amberGlow/15 border-amberGlow text-amberGlow'
+          : 'preview-scope-btn py-2 px-2.5 rounded-xl border text-[11px] font-bold transition active:scale-95 text-center bg-obsidian border-borderDark text-mutedText';
+      });
+
+      document.querySelectorAll('.music-mode-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-music-mode') === settings.musicMode;
+        btn.className = active
+          ? 'music-mode-btn w-full p-2.5 rounded-xl border text-left transition active:scale-[0.99] bg-tangerine/15 border-tangerine'
+          : 'music-mode-btn w-full p-2.5 rounded-xl border text-left transition active:scale-[0.99] bg-obsidian border-borderDark';
+        const dot = btn.querySelector('.mode-dot');
+        if (dot) dot.className = active ? 'mode-dot w-2 h-2 rounded-full bg-tangerine' : 'mode-dot w-2 h-2 rounded-full bg-borderDark';
+      });
+
+      updateMuteUI();
+    }
+
+    function updateSettingsFromUI() {
+      settings.previewEnabled = document.getElementById('setting-preview-enabled').checked;
+      settings.cueStart = document.getElementById('setting-cue-start').checked;
+      settings.cueHalfway = document.getElementById('setting-cue-halfway').checked;
+      settings.cue10s = document.getElementById('setting-cue-10s').checked;
+      settings.cue321 = document.getElementById('setting-cue-321').checked;
+      settings.cueEnd = document.getElementById('setting-cue-end').checked;
+      saveJSON(LS_KEYS.settings, settings);
+      applySettingsToUI();
+      renderPlanTab();
+    }
+
+    function setPreviewScope(scope) {
+      settings.previewScope = scope;
+      saveJSON(LS_KEYS.settings, settings);
+      applySettingsToUI();
+      renderPlanTab();
+    }
+
+    function setMusicMode(mode) {
+      settings.musicMode = mode;
+      saveJSON(LS_KEYS.settings, settings);
+      applySettingsToUI();
+      showToast(`Audio mode: ${mode.toUpperCase()}`);
+    }
+
+    function toggleMute() {
+      settings.muted = !settings.muted;
+      saveJSON(LS_KEYS.settings, settings);
+      updateMuteUI();
+      showToast(settings.muted ? 'Audio cues muted' : 'Audio cues enabled');
+    }
+
+    function updateMuteUI() {
+      const btn = document.getElementById('btn-mute-audio');
+      const onIcon = document.getElementById('icon-sound-on');
+      const offIcon = document.getElementById('icon-sound-off');
+      const lbl = document.getElementById('label-mute');
+      if (settings.muted) {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+        btn.classList.remove('text-teal');
+        btn.classList.add('text-mutedText');
+        lbl.textContent = 'Muted';
+      } else {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+        btn.classList.add('text-teal');
+        btn.classList.remove('text-mutedText');
+        lbl.textContent = 'Audio';
+      }
+    }
+
+    function switchTab(name) {
+      ['template', 'plan', 'clips', 'run'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === name) {
+          nav.classList.add('text-tangerine');
+          nav.classList.remove('text-mutedText');
+        } else {
+          nav.classList.remove('text-tangerine');
+          nav.classList.add('text-mutedText');
+        }
+      });
+      if (name === 'plan') renderPlanTab();
+      if (name === 'clips') renderClipsTab();
+      if (name === 'run') renderRunStage();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function parseAndLoadWorkout(notify = false) {
+      const raw = document.getElementById('template-textarea').value.trim();
+      if (!raw) {
+        showToast('Paste a workout template first');
+        return;
+      }
+      saveJSON(LS_KEYS.template, raw);
+      pauseEngineLoop();
+
+      const parsed = parseTemplate(raw);
+      workoutSteps = parsed.steps;
+      workoutOverviewText = parsed.overview;
+
+      if (workoutSteps.length === 0) {
+        showToast('No timed blocks found in template');
+        return;
+      }
+
+      const totals = computePlanTotals();
+      document.getElementById('parse-summary-banner').classList.remove('hidden');
+      document.getElementById('parse-summary-title').textContent = `Loaded ${workoutSteps.length} steps`;
+      document.getElementById('parse-summary-meta').textContent = `${formatMMSS(totals.raw)} raw • ${formatMMSS(totals.total)} w/ 10s demos`;
+      document.getElementById('header-subtitle').textContent = `${workoutSteps.length} steps • ${formatMMSS(totals.raw)} raw`;
+
+      renderPlanTab();
+      renderClipsTab();
+      enterStep(0, false);
+
+      if (notify) showToast(`Parsed ${workoutSteps.length} steps!`);
+    }
+
+    function restoreDefaultTemplate() {
+      document.getElementById('template-textarea').value = DEFAULT_TEMPLATE;
+      parseAndLoadWorkout(true);
+    }
+
+    function clearTemplate() {
+      document.getElementById('template-textarea').value = '';
+      document.getElementById('parse-summary-banner').classList.add('hidden');
+    }
+
+    function quickStartFromHeader() {
+      if (workoutSteps.length === 0) parseAndLoadWorkout(false);
+      switchTab('run');
+      if (!isRunning) {
+        unlockAudioEngine();
+        startEngineLoop();
+        announcePhaseStart();
+      }
+    }
+
+    function showToast(msg) {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      el.className = 'bg-[#1B212B]/95 backdrop-blur-md text-offwhite text-xs font-bold px-4 py-2 rounded-full border border-tangerine/50 shadow-2xl transition-opacity duration-300';
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 320);
+      }, 2200);
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. APP BOOTSTRAP
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', async () => {
+      checkAudioSessionSupport();
+      applySettingsToUI();
+
+      // Preload template (saved or default exact 2G intel)
+      const savedTemplate = loadJSON(LS_KEYS.template, DEFAULT_TEMPLATE);
+      document.getElementById('template-textarea').value = savedTemplate || DEFAULT_TEMPLATE;
+
+      try {
+        await openClipsDB();
+        await loadAllClipsFromDB();
+      } catch (e) {
+        console.warn('IndexedDB init note:', e);
+      }
+
+      parseAndLoadWorkout(false);
+
+      // Re-sync clock cleanly if Safari returns from background
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (!audioQueueRunning) setAudioSessionType('ambient');
+          if (isRunning) {
+            const now = performance.now();
+            const delta = Math.max(0, now - lastTickPerf);
+            lastTickPerf = now;
+            phaseRemainingMs -= delta;
+            if (phaseRemainingMs <= 0) {
+              handlePhaseComplete();
+            } else {
+              updateTimerVisuals();
+            }
+            requestWakeLock();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
